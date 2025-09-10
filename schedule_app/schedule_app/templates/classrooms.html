@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Управление аудиториями</h2>
+
+<div class="action-buttons">
+    <button class="btn btn-primary" onclick="openModal('addClassroomModal')">Добавить аудиторию</button>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Номер</th>
+            <th>Корпус</th>
+            <th>Этаж</th>
+            <th>Вместимость</th>
+            <th>Описание</th>
+            <th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for room in classrooms %}
+        <tr>
+            <td>{{ room.number }}</td>
+            <td>{{ room.building }}</td>
+            <td>{{ room.floor }}</td>
+            <td>{{ room.capacity }}</td>
+            <td>{{ room.description }}</td>
+            <td class="actions">
+                <button class="btn btn-sm btn-edit" 
+                        onclick="openEditModal({{ room.id }}, '{{ room.number }}', '{{ room.building }}', {{ room.floor }}, {{ room.capacity }}, '{{ room.description }}')">
+                    ✏️
+                </button>
+                <form action="{{ url_for('delete_classroom', id=room.id) }}" method="POST" class="inline-form">
+                    <button type="submit" class="btn btn-sm btn-delete" onclick="return confirm('Удалить аудиторию?')">🗑️</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- Модальное окно добавления аудитории -->
+<div id="addClassroomModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('addClassroomModal')">&times;</span>
+        <h3>Добавить аудиторию</h3>
+        <form method="POST" action="{{ url_for('add_classroom') }}">
+            {{ classroom_form.hidden_tag() }}
+            <div class="form-group">
+                {{ classroom_form.number.label }}
+                {{ classroom_form.number(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ classroom_form.building.label }}
+                {{ classroom_form.building(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ classroom_form.floor.label }}
+                {{ classroom_form.floor(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ classroom_form.capacity.label }}
+                {{ classroom_form.capacity(class="form-control") }}
+            </div>
+            <div class="form-group">
+                {{ classroom_form.description.label }}
+                {{ classroom_form.description(class="form-control") }}
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addClassroomModal')">Закрыть</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно редактирования аудитории -->
+<div id="editClassroomModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('editClassroomModal')">&times;</span>
+        <h3>Редактировать аудиторию</h3>
+        <form method="POST" action="" id="editClassroomForm">
+            <div class="form-group">
+                <label for="edit_number">Номер аудитории</label>
+                <input type="text" id="edit_number" name="number" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_building">Корпус</label>
+                <input type="text" id="edit_building" name="building" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_floor">Этаж</label>
+                <input type="number" id="edit_floor" name="floor" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_capacity">Вместимость</label>
+                <input type="number" id="edit_capacity" name="capacity" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="edit_description">Описание</label>
+                <textarea id="edit_description" name="description" class="form-control"></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editClassroomModal')">Закрыть</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Модальное окно управления предметами преподавателя -->
+<div id="teacherSubjectsModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('teacherSubjectsModal')">&times;</span>
+        <h3>Предметы преподавателя</h3>
+        <div id="teacherInfo"></div>
+        <form method="POST" action="" id="teacherSubjectsForm">
+            <input type="hidden" id="teacher_id" name="teacher_id">
+
+            <div id="subjectsContainer">
+                <!-- Сюда будут добавляться поля для предметов -->
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="addSubjectField()">+ Добавить предмет</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('teacherSubjectsModal')">Закрыть</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Функции для работы с модальными окнами
+    function openModal(modalId) {
+        document.getElementById(modalId).style.display = 'block';
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+    }
+
+    // Закрытие при клике вне модального окна
+    window.onclick = function(event) {
+        if (event.target.className === 'modal') {
+            event.target.style.display = 'none';
+        }
+    }
+
+    // Редактирование аудитории
+    function openEditModal(id, number, building, floor, capacity, description) {
+        document.getElementById('editClassroomForm').action = `/classroom/edit/${id}`;
+        document.getElementById('edit_number').value = number;
+        document.getElementById('edit_building').value = building;
+        document.getElementById('edit_floor').value = floor;
+        document.getElementById('edit_capacity').value = capacity || '';
+        document.getElementById('edit_description').value = description || '';
+        openModal('editClassroomModal');
+    }
+
+    // Управление предметами преподавателя
+    function openTeacherSubjectsModal(teacherId, teacherName) {
+        document.getElementById('teacher_id').value = teacherId;
+        document.getElementById('teacherInfo').innerHTML = `<h4>${teacherName}</h4>`;
+
+        // Загрузка текущих предметов через AJAX
+        fetch(`/teacher/${teacherId}/subjects`)
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('subjectsContainer');
+                container.innerHTML = '';
+
+                if (data.subjects.length > 0) {
+                    data.subjects.forEach((subject, index) => {
+                        addSubjectField(subject, index);
+                    });
+                } else {
+                    addSubjectField();
+                }
+            });
+
+        openModal('teacherSubjectsModal');
+    }
+
+    // Добавление поля для предмета
+    let subjectFieldCount = 0;
+    function addSubjectField(subject = null, index = null) {
+        const container = document.getElementById('subjectsContainer');
+        const fieldId = index !== null ? index : subjectFieldCount++;
+
+        const fieldDiv = document.createElement('div');
+        fieldDiv.className = 'subject-field';
+        fieldDiv.innerHTML = `
+            <div class="form-group">
+                <input type="text" name="subjects[${fieldId}][name]"
+                       value="${subject ? subject.name : ''}"
+                       placeholder="Название предмета" class="form-control">
+            </div>
+            <div class="form-group">
+                <input type="text" name="subjects[${fieldId}][code]"
+                       value="${subject ? subject.code : ''}"
+                       placeholder="Код предмета" class="form-control">
+            </div>
+            ${subject ? `<input type="hidden" name="subjects[${fieldId}][id]" value="${subject.id}">` : ''}
+            <button type="button" class="btn btn-sm btn-danger" onclick="this.parentNode.remove()">Удалить</button>
+            <hr>
+        `;
+        container.appendChild(fieldDiv);
+    }
+</script>
+
+<style>
+    /* Стили для модальных окон */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.4);
+    }
+
+    .modal-content {
+        background-color: #fefefe;
+        margin: 5% auto;
+        padding: 20px;
+        border: 1px solid #888;
+        width: 50%;
+        max-width: 600px;
+        border-radius: 5px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .close {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: color 0.3s;
+    }
+
+    .close:hover {
+        color: #333;
+    }
+
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .subject-field {
+        margin-bottom: 15px;
+        padding: 15px;
+        border: 1px solid #eee;
+        border-radius: 5px;
+        background-color: #f9f9f9;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: 500;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-sizing: border-box;
+    }
+
+    @media (max-width: 768px) {
+        .modal-content {
+            width: 90%;
+            margin: 10% auto;
+        }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Создание расписания</h2>
+<form method="POST" id="scheduleForm">
+    <div class="form-section">
+        <h3>Период</h3>
+        <div class="form-group">
+            <label for="start_date">Дата начала:</label>
+            <input type="date" id="start_date" name="start_date" required class="form-control">
+        </div>
+        <div class="form-group">
+            <label for="end_date">Дата окончания:</label>
+            <input type="date" id="end_date" name="end_date" required class="form-control">
+        </div>
+    </div>
+
+    <div class="form-section">
+        <h3>Дни недели</h3>
+        <div class="days-checkboxes">
+            {% for day in [(1, 'Понедельник'), (2, 'Вторник'), (3, 'Среда'),
+                          (4, 'Четверг'), (5, 'Пятница'), (6, 'Суббота')] %}
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="day_{{ day[0] }}"
+                       name="days" value="{{ day[0] }}" checked>
+                <label class="form-check-label" for="day_{{ day[0] }}">{{ day[1] }}</label>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="form-section">
+        <h3>Пары</h3>
+        <div class="lessons-grid">
+            {% set times = [
+                (1, '8:30 - 10:05'),
+                (2, '10:20 - 11:55'),
+                (3, '12:20 - 13:55'),
+                (4, '14:05 - 15:40'),
+                (5, '15:55 - 18:30'),
+                (6, '18:40 - 19:20'),
+                (7, '19:30 - 20:50')
+            ] %}
+            {% for lesson in times %}
+            <div class="lesson-option">
+                <input type="checkbox" id="lesson_{{ lesson[0] }}" name="lessons"
+                       value="{{ lesson[0] }}" checked>
+                <label for="lesson_{{ lesson[0] }}">
+                    <span class="lesson-number">{{ lesson[0] }} пара</span>
+                    <span class="lesson-time">{{ lesson[1] }}</span>
+                </label>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="form-section">
+        <h3>Детали занятия</h3>
+        <div class="form-group">
+            <label for="group">Группа:</label>
+            <select id="group" name="group" required class="form-control">
+                {% for group in groups %}
+                <option value="{{ group.id }}">{{ group.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="subject">Предмет:</label>
+            <select id="subject" name="subject" required class="form-control">
+                {% for subject in subjects %}
+                <option value="{{ subject.id }}">{{ subject.name }} ({{ subject.teacher.name }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="classroom">Аудитория:</label>
+            <select id="classroom" name="classroom" required class="form-control">
+                {% for classroom in classrooms %}
+                <option value="{{ classroom.id }}">{{ classroom.number }} (вмест. {{ classroom.capacity }})</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Создать расписание</button>
+    </div>
+</form>
+
+<style>
+    .form-section {
+        margin-bottom: 2rem;
+        padding: 1rem;
+        border: 1px solid #eee;
+        border-radius: 5px;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+
+    .days-checkboxes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+    }
+
+    .lessons-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+
+    .lesson-option {
+        padding: 0.5rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+
+    .lesson-option label {
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+    }
+
+    .lesson-number {
+        font-weight: bold;
+    }
+
+    .lesson-time {
+        color: #666;
+        font-size: 0.9em;
+    }
+
+    .btn {
+        padding: 0.5rem 1rem;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .btn:hover {
+        background-color: #0069d9;
+    }
+</style>
+
+<script>
+    // Валидация дат
+    document.getElementById('scheduleForm').addEventListener('submit', function(e) {
+        const startDate = new Date(document.getElementById('start_date').value);
+        const endDate = new Date(document.getElementById('end_date').value);
+
+        if (startDate > endDate) {
+            alert('Дата начала не может быть позже даты окончания');
+            e.preventDefault();
+        }
+
+        const daysChecked = document.querySelectorAll('input[name="days"]:checked').length;
+        if (daysChecked === 0) {
+            alert('Выберите хотя бы один день недели');
+            e.preventDefault();
+        }
+
+        const lessonsChecked = document.querySelectorAll('input[name="lessons"]:checked').length;
+        if (lessonsChecked === 0) {
+            alert('Выберите хотя бы одну пару');
+            e.preventDefault();
+        }
+    });
+</script>
+{% endblock %}

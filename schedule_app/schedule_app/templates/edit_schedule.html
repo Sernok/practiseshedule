@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2 class="my-4">Редактирование занятия</h2>
+    
+    <form method="POST">
+        <div class="mb-3">
+            <label for="date" class="form-label">Дата:</label>
+            <input type="date" class="form-control" id="date" name="date"
+                   value="{{ schedule.date.strftime('%Y-%m-%d') }}" required>
+        </div>
+        
+        <div class="mb-3">
+            <label for="time_slot" class="form-label">Время:</label>
+            <select class="form-select" id="time_slot" name="time_slot" required>
+                {% set time_slots = [
+                    ('08:30-10:05', '1 пара (8:30-10:05)'),
+                    ('10:20-11:55', '2 пара (10:20-11:55)'),
+                    ('12:20-13:55', '3 пара (12:20-13:55)'),
+                    ('14:05-15:40', '4 пара (14:05-15:40)'),
+                    ('15:55-18:30', '5 пара (15:55-18:30)'),
+                    ('18:40-19:20', '6 пара (18:40-19:20)'),
+                    ('19:30-20:50', '7 пара (19:30-20:50)')
+                ] %}
+                {% for value, text in time_slots %}
+                <option value="{{ value }}" {% if value == schedule.time_slot %}selected{% endif %}>
+                    {{ text }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="mb-3">
+            <label for="group" class="form-label">Группа:</label>
+            <select class="form-select" id="group" name="group" required>
+                {% for group in groups %}
+                <option value="{{ group.id }}" {% if group.id == schedule.group_id %}selected{% endif %}>
+                    {{ group.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="mb-3">
+            <label for="subject" class="form-label">Предмет:</label>
+            <select class="form-select" id="subject" name="subject" required>
+                {% for subject in subjects %}
+                <option value="{{ subject.id }}" {% if subject.id == schedule.subject_id %}selected{% endif %}>
+                    {{ subject.name }} ({{ subject.teacher.name }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="mb-3">
+            <label for="classroom" class="form-label">Аудитория:</label>
+            <select class="form-select" id="classroom" name="classroom" required>
+                {% for classroom in classrooms %}
+                <option value="{{ classroom.id }}" {% if classroom.id == schedule.classroom_id %}selected{% endif %}>
+                    {{ classroom.building }}-{{ classroom.number }} ({{ classroom.capacity }} мест)
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="d-flex justify-content-between">
+            <a href="{{ url_for('schedule') }}" class="btn btn-secondary">Отмена</a>
+            <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
